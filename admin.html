@@ -35,20 +35,20 @@ main{max-width:1400px;margin:auto;padding:20px}
 <div class="bar"><input id="q" type="search" placeholder="Search lead ID, business, contact, phone, email…" aria-label="Search"><select id="fs" aria-label="Status"></select><select id="fi" aria-label="Industry"></select><select id="fb" aria-label="Budget"></select><select id="fp" aria-label="Proposal stage"></select><label><input type="checkbox" id="fd"> Follow-up due</label><span id="cnt" style="color:var(--mu);font-size:13px"></span></div>
 <div class="tw"><table><thead><tr><th>Lead ID</th><th>Business</th><th>Contact</th><th>Phone</th><th>Email</th><th>Industry</th><th>Services</th><th>Budget</th><th>Submitted</th><th>Status</th><th>Proposal</th><th>Follow-up</th></tr></thead><tbody id="tb"></tbody></table><div class="empty hid" id="em0"></div></div></main>
 <div id="ovl" class="ov hid"></div><aside id="dr" class="dr hid" aria-label="Lead details"></aside></div>
-<script src="config.js"></script><script src="vendor/supabase.js"></script><script src="vendor/xlsx.mini.min.js"></script>
+<script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.mini.min.js"></script>
 <script>
 const G=window.GROWITY_CONFIG||{};const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ST=["New","Contacted","Proposal in Progress","Proposal Sent","Converted","Lost"],PS=["Not started","Gathering info","Drafting","Internal review","Sent","Revision requested","Accepted"];
 if(!G.SUPABASE_URL||!G.SUPABASE_ANON_KEY){$("le").textContent="Supabase is not configured (config.js).";$("lb").disabled=true}
-const sb=(G.SUPABASE_URL&&G.SUPABASE_ANON_KEY)?supabase.createClient(G.SUPABASE_URL,G.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
+const sb=(G.SUPABASE_URL&&G.SUPABASE_ANON_KEY&&typeof supabase!=="undefined")?supabase.createClient(G.SUPABASE_URL,G.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}}):null;
 let L=[],FU={},cur=null,fStat="";
 const today=()=>new Date().toISOString().slice(0,10);
 const fmt=d=>d?new Date(d).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"";
 const fd=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"}):"—";
 async function gate(){const{data:{session}}=await sb.auth.getSession();if(!session){show(false);return}
  const{data,error}=await sb.from("client_discovery_admins").select("user_id").eq("user_id",session.user.id).maybeSingle();
- if(error||!data){await sb.auth.signOut();show(false);$("le").textContent="This account is not authorised for the admin area.";return}
+ if(error||!data){if(error)console.error("Admin gate error:",error);await sb.auth.signOut();show(false);$("le").textContent=error?("Admin check error: "+error.message):"This account is not authorised for the admin area.";return}
  $("who").textContent=session.user.email;show(true);await load()}
 function show(a){$("login").classList.toggle("hid",a);$("app").classList.toggle("hid",!a)}
 $("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";$("lb").disabled=true;const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});$("lb").disabled=false;if(error){$("le").textContent="Invalid email or password.";return}$("pw").value="";gate()};
